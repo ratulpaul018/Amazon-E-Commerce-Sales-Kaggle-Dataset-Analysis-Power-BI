@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amazon India Sales Analytics — Power BI Interactive Report</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            pbiCanvas: '#0B111C',
+            pbiHeader: '#111827',
+            pbiNav: '#1E293B',
+            pbiGold: '#F2C811',
+            pbiAmber: '#EAB308'
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Chart.js 4.4.3 & DataLabels Plugin 2.2.0 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: #0B111C;
+      color: #F8FAFC;
+      overflow-x: hidden;
+    }
+
+    /* Dark Power BI Visual Card Styling */
+    .pbi-card {
+      background: #111827;
+      border: 1px solid #1E293B;
+      border-radius: 8px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .pbi-card:hover {
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+      border-color: #334155;
+    }
+
+    /* Elevated Inner Card */
+    .pbi-inner-card {
+      background: #1E293B;
+      border: 1px solid #334155;
+      border-radius: 8px;
+    }
+
+    /* Left Sidebar Navigation Items */
+    .pbi-side-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      padding: 10px 13px;
+      border-radius: 6px;
+      font-size: 0.81rem;
+      font-weight: 500;
+      color: #CBD5E1;
+      border-left: 3px solid transparent;
+      transition: all 0.16s ease;
+    }
+    .pbi-side-item:hover {
+      background-color: #1E293B;
+      color: #FFFFFF;
+    }
+    .pbi-side-item.active {
+      background-color: rgba(242, 200, 17, 0.13);
+      color: #F2C811;
+      font-weight: 700;
+      border-left: 3px solid #F2C811;
+    }
+    .pbi-side-item.active .nav-badge {
+      background-color: #F2C811;
+      color: #111827;
+    }
+
+    /* Slicer Selects in Dark Mode */
+    .pbi-slicer {
+      background-color: #1E293B;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: #F1F5F9;
+      padding: 0.38rem 0.65rem;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+    }
+    .pbi-slicer:focus {
+      border-color: #F2C811;
+      box-shadow: 0 0 0 2px rgba(242, 200, 17, 0.2);
+    }
+    .pbi-slicer.slicer-active {
+      border-color: #EAB308;
+      background-color: rgba(242, 200, 17, 0.14);
+      color: #FDE047;
+      font-weight: 600;
+    }
+
+    /* Custom Range Slider */
+    input[type="range"].pbi-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #334155;
+      border-radius: 4px;
+      outline: none;
+    }
+    input[type="range"].pbi-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #F2C811;
+      border: 2px solid #111827;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(242, 200, 17, 0.6);
+    }
+
+    /* Fixed Chart Containers */
+    .chart-box-sm {
+      position: relative;
+      height: 245px;
+      width: 100%;
+    }
+    .chart-box-md {
+      position: relative;
+      height: 295px;
+      width: 100%;
+    }
+    .chart-box-lg {
+      position: relative;
+      height: 335px;
+      width: 100%;
+    }
+
+    /* Heatmap Cell Hover */
+    .heatmap-cell {
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .heatmap-cell:hover {
+      transform: scale(1.06);
+      box-shadow: 0 0 0 2px #F2C811;
+      z-index: 10;
+      position: relative;
+    }
+
+    /* Custom Dark Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0B111C;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* User-selectable dashboard appearance themes */
+    body.theme-light { background:#F1F5F9 !important; color:#0F172A !important; }
+    body.theme-light header { background:#FFFFFF !important; color:#0F172A !important; border-color:#D6A900 !important; }
+    body.theme-light #leftSidebar { background:#FFFFFF !important; border-color:#CBD5E1 !important; }
+    body.theme-light [aria-label="Dashboard Filters and Slicers"] { background:rgba(255,255,255,.97) !important; border-color:#CBD5E1 !important; }
+    body.theme-light .pbi-card { background:#FFFFFF !important; border-color:#CBD5E1 !important; box-shadow:0 3px 12px rgba(15,23,42,.07) !important; }
+    body.theme-light .pbi-inner-card { background:#F8FAFC !important; border-color:#CBD5E1 !important; }
+    body.theme-light .pbi-slicer { background:#F8FAFC !important; color:#0F172A !important; border-color:#CBD5E1 !important; }
+    body.theme-light .pbi-side-item { color:#334155 !important; }
+    body.theme-light .pbi-side-item:hover { background:#E2E8F0 !important; color:#0F172A !important; }
+    body.theme-light .pbi-side-item.active { background:rgba(217,166,0,.13) !important; color:#8A6500 !important; }
+    body.theme-light .text-white, body.theme-light .text-slate-100, body.theme-light .text-slate-200 { color:#0F172A !important; }
+    body.theme-light .text-slate-300 { color:#334155 !important; }
+    body.theme-light .text-slate-400 { color:#64748B !important; }
+    body.theme-light .border-slate-800, body.theme-light .border-slate-700 { border-color:#CBD5E1 !important; }
+    body.theme-light .bg-\[\#0B111C\], body.theme-light .bg-\[\#111827\], body.theme-light .bg-\[\#1E293B\] { background:#F8FAFC !important; }
+    body.theme-light .bg-\[\#0B111C\] { background:#F1F5F9 !important; }
+    body.theme-light .bg-\[\#1E293B\] { background:#E2E8F0 !important; }
+    body.theme-light table thead { background:#E2E8F0 !important; color:#0F172A !important; }
+    body.theme-light table tbody { color:#1E293B !important; }
+    body.theme-light ::-webkit-scrollbar-track { background:#E2E8F0; }
+    body.theme-light ::-webkit-scrollbar-thumb { background:#94A3B8; }
+
+    /* Light theme only: bright insight callouts */
+    body.theme-light .pbi-card [id^="insight-"],
+    body.theme-light .pbi-card [class*="bg-[#0B111C]"] {
+      background:#FFF7D6 !important;
+      color:#1F2937 !important;
+      border-color:#E8D58A !important;
+    }
+    body.theme-light .pbi-card [id^="insight-"] strong,
+    body.theme-light .pbi-card [class*="bg-[#0B111C]"] strong {
+      color:#8A6500 !important;
+    }
+    body.theme-light .pbi-card [id^="insight-"] p,
+    body.theme-light .pbi-card [class*="bg-[#0B111C]"] p,
+    body.theme-light .pbi-card [id^="insight-"] span,
+    body.theme-light .pbi-card [class*="bg-[#0B111C]"] span {
+      color:#1F2937 !important;
+    }
+
+    body.theme-grey { background:#252A32 !important; color:#E5E7EB !important; }
+    body.theme-grey header { background:#343B46 !important; }
+    body.theme-grey #leftSidebar { background:#303741 !important; border-color:#4B5563 !important; }
+    body.theme-grey [aria-label="Dashboard Filters and Slicers"] { background:rgba(52,59,70,.97) !important; border-color:#4B5563 !important; }
+    body.theme-grey .pbi-card { background:#343B46 !important; border-color:#4B5563 !important; box-shadow:0 4px 14px rgba(0,0,0,.18) !important; }
+    body.theme-grey .pbi-inner-card { background:#414A56 !important; border-color:#596474 !important; }
+    body.theme-grey .pbi-slicer { background:#414A56 !important; color:#F3F4F6 !important; border-color:#596474 !important; }
+    body.theme-grey .pbi-side-item:hover { background:#414A56 !important; }
+    body.theme-grey .bg-\[\#0B111C\] { background:#252A32 !important; }
+    body.theme-grey .bg-\[\#111827\] { background:#343B46 !important; }
+    body.theme-grey .bg-\[\#1E293B\] { background:#414A56 !important; }
+    body.theme-grey .border-slate-800, body.theme-grey .border-slate-700 { border-color:#596474 !important; }
+    body.theme-grey ::-webkit-scrollbar-track { background:#252A32; }
+    body.theme-grey ::-webkit-scrollbar-thumb { background:#596474; }
+
+    .theme-switcher { display:flex; align-items:center; gap:4px; padding:4px; border:1px solid #334155; border-radius:8px; background:#0B111C; flex-shrink:0; }
+    .theme-choice { display:inline-flex; align-items:center; gap:5px; padding:6px 9px; border-radius:5px; color:#CBD5E1; font-size:11px; font-weight:700; transition:all .15s ease; cursor:pointer; white-space:nowrap; }
+    .theme-choice:hover { background:#334155; color:#fff; }
+    .theme-choice[aria-pressed="true"] { background:#F2C811; color:#111827; }
+    body.theme-light .theme-switcher { background:#E2E8F0; border-color:#CBD5E1; }
+    body.theme-light .theme-choice { color:#334155; }
+    body.theme-light .theme-choice:hover { background:#CBD5E1; }
+    body.theme-light .theme-choice[aria-pressed="true"] { background:#D6A900; color:#111827; }
+    body.theme-grey .theme-switcher { background:#252A32; border-color:#596474; }
+    body.theme-grey .theme-choice { color:#E5E7EB; }
+    body.theme-grey .theme-choice:hover { background:#414A56; }
+    body.theme-grey .theme-choice[aria-pressed="true"] { background:#F2C811; color:#111827; }
+    @media (max-width: 900px) { .theme-switcher { margin-left:auto; } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#0B111C] text-slate-100">
+
+  <!-- TOP POWER BI WORKSPACE HEADER -->
+  <header class="bg-[#111827] text-white border-b-4 border-[#F2C811] sticky top-0 z-40 shadow-lg">
+    <div class="max-w-[1720px] mx-auto px-4 sm:px-6 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+      <!-- Brand & Title + Mobile Sidebar Toggle -->
+      <div class="flex items-start sm:items-center gap-3">
+        <button id="mobileSidebarToggle" onclick="toggleMobileSidebar()" aria-label="Toggle Navigation Menu"
+          class="lg:hidden mt-0.5 sm:mt-0 p-2 rounded-md bg-[#1E293B] hover:bg-slate-700 text-[#F2C811] border border-slate-700 transition cursor-pointer shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <!-- Power BI Gold Icon Badge -->
+        <div class="w-10 h-10 rounded-md bg-[#F2C811] flex items-center justify-center shrink-0 shadow">
+          <svg class="w-6 h-6 text-[#111827]" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="3" y="12" width="3.5" height="9" rx="1" />
+            <rect x="8.25" y="8" width="3.5" height="13" rx="1" />
+            <rect x="13.5" y="4" width="3.5" height="17" rx="1" />
+            <rect x="18.75" y="10" width="2.5" height="11" rx="0.8" opacity="0.75" />
+          </svg>
+        </div>
+
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
+              Amazon India Sales Analytics — Power BI Interactive Report
+            </h1>
+            <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#F2C811]/20 text-[#F2C811] border border-[#F2C811]/40">
+              LIVE CROSS-FILTER
+            </span>
+          </div>
+          <p class="text-xs text-slate-300 mt-0.5">
+            Blueprint v2.0: <span class="font-mono text-slate-200">df_cleaned.csv</span> (121,180 rows) &bull; April–June 2022 &bull; Star Schema Model | Seed: 42
+          </p>
+        </div>
+      </div>
+
+      <!-- Active Filter Status Pill & Reset All Filters Button -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div id="activeFilterBadge" class="flex items-center gap-2 bg-[#1E293B] border border-slate-700 text-xs px-3.5 py-1.5 rounded-full text-slate-100 shadow-inner">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0 animate-pulse"></span>
+          <span id="filterSummaryText" class="font-medium">Showing All 113,030 Orders (No Active Filters)</span>
+        </div>
+        <button id="resetFiltersBtn" onclick="resetAllFilters()"
+          class="inline-flex items-center gap-1.5 bg-[#F2C811] hover:bg-[#EAB308] text-[#111827] font-bold text-xs px-3.5 py-2 rounded-md shadow-sm transition cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Reset All Filters
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MOBILE BACKDROP FOR LEFT SIDEBAR -->
+  <div id="sidebarBackdrop" onclick="toggleMobileSidebar()"
+    class="fixed inset-0 bg-black/65 z-30 hidden lg:hidden transition-opacity"></div>
+
+  <!-- WORKSPACE SHELL: LEFT SIDEBAR NAVIGATION + RIGHT ANALYTICAL CANVAS -->
+  <div class="max-w-[1720px] w-full mx-auto flex-1 flex relative">
+
+    <!-- LEFT SIDEBAR NAVIGATION PANEL -->
+    <aside id="leftSidebar"
+      class="fixed lg:sticky top-[68px] lg:top-[64px] left-0 z-30 h-[calc(100vh-64px)] w-72 shrink-0 bg-[#111827] border-r border-[#1E293B] transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out flex flex-col justify-between overflow-y-auto">
+      <div class="p-4 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-widest text-[#F2C811]">Report Views</div>
+            <div class="text-xs text-slate-400 mt-0.5">Select an analytical module</div>
+          </div>
+          <button onclick="toggleMobileSidebar()" class="lg:hidden text-slate-400 hover:text-white p-1 rounded cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- 7 Navigation Options -->
+        <nav aria-label="Report View Navigation" class="space-y-1.5">
+          <button onclick="switchPage('all')" id="nav-all" class="pbi-side-item active cursor-pointer">
+            <svg class="w-4 h-4 shrink-0 text-[#F2C811]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 12a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1v-7z" />
+            </svg>
+            <span class="leading-snug">All Pages (Full Overview)</span>
+          </button>
+
+          <button onclick="switchPage('p1')" id="nav-p1" class="pbi-side-item cursor-pointer">
+            <span class="nav-badge w-5 h-5 rounded bg-slate-800 text-[11px] font-bold flex items-center justify-center shrink-0 text-slate-200">1</span>
+            <span class="leading-snug">Executive Summary &amp; ETL Pipeline</span>
+          </button>
+
+          <button onclick="switchPage('p2')" id="nav-p2" class="pbi-side-item cursor-pointer">
+            <span class="nav-badge w-5 h-5 rounded bg-slate-800 text-[11px] font-bold flex items-center justify-center shrink-0 text-slate-200">2</span>
+            <span class="leading-snug">Product &amp; Inventory Analytics</span>
+          </button>
+
+          <button onclick="switchPage('p3')" id="nav-p3" class="pbi-side-item cursor-pointer">
+            <span class="nav-badge w-5 h-5 rounded bg-slate-800 text-[11px] font-bold flex items-center justify-center shrink-0 text-slate-200">3</span>
+            <span class="leading-snug">Geographical Demographics</span>
+          </button>
+
+          <button onclick="switchPage('p4')" id="nav-p4" class="pbi-side-item cursor-pointer">
+            <span class="nav-badge w-5 h-5 rounded bg-slate-800 text-[11px] font-bold flex items-center justify-center shrink-0 text-slate-200">4</span>
+            <span class="leading-snug">Logistical &amp; Fulfilment Operations</span>
+          </button>
+
+          <button onclick="switchPage('p5')" id="nav-p5" class="pbi-side-item cursor-pointer">
+            <span class="nav-badge w-5 h-5 rounded bg-slate-800 text-[11px] font-bold flex items-center justify-center shrink-0 text-slate-200">5</span>
+            <span class="leading-snug">Marketing Campaign Yield</span>
+          </button>
+
+          <button onclick="switchPage('p6')" id="nav-p6" class="pbi-side-item cursor-pointer">
+            <span class="nav-badge w-5 h-5 rounded bg-slate-800 text-[11px] font-bold flex items-center justify-center shrink-0 text-slate-200">6</span>
+            <span class="leading-snug">Size &amp; Category Heatmap Matrix</span>
+          </button>
+        </nav>
+
+        <!-- Load Project CSV Box -->
+        <div class="rounded-lg bg-[#0B111C] border border-slate-800 p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#F2C811]">Load Project CSV</span>
+            <span id="dataSourceBadge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300">Seeded Model</span>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-snug">
+            Upload your local <code class="text-slate-200">df_cleaned.csv</code> to inspect live transactions in-browser:
+          </p>
+          <label class="flex items-center justify-center gap-1.5 w-full py-1.5 px-2.5 rounded bg-[#1E293B] hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 cursor-pointer transition">
+            <svg class="w-3.5 h-3.5 text-[#F2C811]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>Upload df_cleaned.csv</span>
+            <input type="file" id="projectFileUpload" accept=".csv" onchange="handleCSVUpload(event)" class="hidden" />
+          </label>
+          <div id="uploadStatusMsg" class="text-[10px] text-slate-400 hidden"></div>
+        </div>
+
+        <!-- Star Schema & DAX Measures Reference Card -->
+        <div class="rounded-lg bg-[#0B111C] border border-slate-800 p-3 space-y-1.5 text-[11px]">
+          <div class="font-bold uppercase tracking-wider text-slate-400 mb-1">Star Schema &amp; DAX</div>
+          <div class="flex items-center justify-between text-slate-300">
+            <span class="font-mono text-sky-400">FactSales</span>
+            <span class="text-slate-400">121,180 rows</span>
+          </div>
+          <div class="flex items-center justify-between text-slate-300">
+            <span class="font-mono text-sky-400">DimProduct</span>
+            <span class="text-slate-400">SKU, Category, Size</span>
+          </div>
+          <div class="flex items-center justify-between text-slate-300">
+            <span class="font-mono text-sky-400">DimLocation</span>
+            <span class="text-slate-400">City, State, Postal</span>
+          </div>
+          <div class="flex items-center justify-between text-slate-300">
+            <span class="font-mono text-sky-400">DimOrderStatus</span>
+            <span class="text-slate-400">Status, Fulfilment</span>
+          </div>
+          <div class="pt-1 border-t border-slate-800 text-[10px] text-slate-400 font-mono">
+            AOV = DIVIDE([Total Revenue], [Total Orders], 0)
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3.5 border-t border-slate-800 text-[11px] text-slate-400 leading-relaxed">
+        Click any bar, doughnut slice, heatmap cell, or slicer to cross-filter all KPIs &amp; visuals.
+      </div>
+    </aside>
+
+    <!-- RIGHT MAIN CONTENT AREA -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- INTERACTIVE SLICERS BAR -->
+      <section aria-label="Dashboard Filters and Slicers" class="bg-[#111827]/95 border-b border-[#1E293B] px-4 sm:px-6 py-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#F2C811] mr-1">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+              </svg>
+              Slicers:
+            </div>
+
+            <select id="slicer-month" onchange="applySlicers()" class="pbi-slicer" aria-label="Month Slicer">
+              <option value="ALL">All Months (Q2)</option>
+              <option value="April">April 2022</option>
+              <option value="May">May 2022</option>
+              <option value="June">June 2022</option>
+            </select>
+
+            <select id="slicer-category" onchange="applySlicers()" class="pbi-slicer" aria-label="Category Slicer">
+              <option value="ALL">All Categories</option>
+            </select>
+
+            <select id="slicer-fulfilment" onchange="applySlicers()" class="pbi-slicer" aria-label="Fulfilment Slicer">
+              <option value="ALL">All Fulfilment</option>
+              <option value="Amazon">Amazon</option>
+              <option value="Merchant">Merchant</option>
+            </select>
+
+            <select id="slicer-service" onchange="applySlicers()" class="pbi-slicer" aria-label="Service Tier Slicer">
+              <option value="ALL">All Service Tiers</option>
+              <option value="Expedited">Expedited</option>
+              <option value="Standard">Standard</option>
+            </select>
+
+            <select id="slicer-promo" onchange="applySlicers()" class="pbi-slicer" aria-label="Promotion Slicer">
+              <option value="ALL">All Promotions</option>
+              <option value="Promo Used">Promo Used</option>
+              <option value="No Promo">No Promo</option>
+            </select>
+
+            <select id="slicer-state" onchange="applySlicers()" class="pbi-slicer" aria-label="Top State Slicer">
+              <option value="ALL">All States</option>
+            </select>
+          </div>
+
+          <!-- Theme Switcher -->
+          <div class="theme-switcher" role="group" aria-label="Dashboard color theme">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">Theme</span>
+            <button type="button" class="theme-choice" data-theme-choice="dark" aria-pressed="true" onclick="setDashboardTheme('dark')" title="Dark mode">
+              <span aria-hidden="true">🌙</span> Dark
+            </button>
+            <button type="button" class="theme-choice" data-theme-choice="light" aria-pressed="false" onclick="setDashboardTheme('light')" title="Light mode">
+              <span aria-hidden="true">☀️</span> Light
+            </button>
+            <button type="button" class="theme-choice" data-theme-choice="grey" aria-pressed="false" onclick="setDashboardTheme('grey')" title="Grey mode">
+              <span aria-hidden="true">◐</span> Grey
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- MAIN ANALYTICAL CANVAS -->
+      <main class="px-4 sm:px-6 py-5 flex-1 space-y-6">
+
+        <!-- TOP EXECUTIVE KPI CARDS ROW (5 CARDS) -->
+        <section aria-label="Executive KPI Summary">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5">
+            <!-- KPI 1: Total Revenue -->
+            <div class="pbi-card p-3.5 border-l-4 border-l-[#F2C811]">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Revenue</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#F2C811]/15 text-[#F2C811]">INR</span>
+              </div>
+              <div id="kpi-revenue" class="text-xl sm:text-2xl font-extrabold text-white mt-1.5 tracking-tight">INR 78.59M</div>
+              <div id="kpi-revenue-sub" class="text-[11px] text-slate-400 mt-1">100.0% of Q2 2022 revenue</div>
+            </div>
+
+            <!-- KPI 2: Total Orders -->
+            <div class="pbi-card p-3.5 border-l-4 border-l-sky-400">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Orders</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300">Distinct ID</span>
+              </div>
+              <div id="kpi-orders" class="text-xl sm:text-2xl font-extrabold text-sky-400 mt-1.5 tracking-tight">113,030</div>
+              <div id="kpi-orders-sub" class="text-[11px] text-slate-400 mt-1">121,180 line-item rows</div>
+            </div>
+
+            <!-- KPI 3: Average Order Value (AOV) -->
+            <div class="pbi-card p-3.5 border-l-4 border-l-emerald-400">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Avg Order Value</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300">AOV</span>
+              </div>
+              <div id="kpi-aov" class="text-xl sm:text-2xl font-extrabold text-emerald-400 mt-1.5 tracking-tight">INR 695.33</div>
+              <div id="kpi-aov-sub" class="text-[11px] text-slate-400 mt-1">Revenue / Distinct Orders</div>
+            </div>
+
+            <!-- KPI 4: Return Rate -->
+            <div class="pbi-card p-3.5 border-l-4 border-l-rose-500">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Return Rate</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300">Logistics</span>
+              </div>
+              <div id="kpi-return-rate" class="text-xl sm:text-2xl font-extrabold text-rose-400 mt-1.5 tracking-tight">1.84%</div>
+              <div id="kpi-return-sub" class="text-[11px] text-slate-400 mt-1">Returned / Rejected orders</div>
+            </div>
+
+            <!-- KPI 5: Promo Revenue Share -->
+            <div class="pbi-card p-3.5 border-l-4 border-l-indigo-400">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Promo Revenue Share</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300">Campaigns</span>
+              </div>
+              <div id="kpi-promo-share" class="text-xl sm:text-2xl font-extrabold text-indigo-300 mt-1.5 tracking-tight">68.2%</div>
+              <div id="kpi-promo-sub" class="text-[11px] text-slate-400 mt-1">INR 53.59M promo-coded</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 1: EXECUTIVE SUMMARY & ETL PIPELINE                           -->
+        <!-- ===================================================================== -->
+        <section id="section-p1" class="report-section space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-800 pb-2">
+            <h2 class="text-sm font-extrabold uppercase tracking-wider text-[#F2C811]">
+              1. Executive Summary &amp; Power Query ETL Pipeline
+            </h2>
+            <span class="text-xs text-slate-400">Star Schema architecture, MoM revenue trajectory &amp; category dominance</span>
+          </div>
+
+          <!-- 5-Step Power Query ETL & Star Schema Pipeline Funnel -->
+          <div class="pbi-card p-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-white">Power Query ETL &amp; Star Schema Pipeline</h3>
+                <p class="text-xs text-slate-400">Sequential M transformations applied before building 1-to-many Star Schema relationships</p>
+              </div>
+              <span class="text-[11px] font-semibold px-2.5 py-1 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                Locale: en-US Date Conversion &bull; Text.Clean &amp; Text.TitleCase
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div class="pbi-inner-card p-3 border-t-4 border-t-slate-400">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Step 1: Raw Extract</div>
+                <div class="text-lg font-extrabold text-white mt-1">128,975</div>
+                <div class="text-[11px] text-slate-300 mt-0.5">Raw Amazon India CSV rows</div>
+              </div>
+              <div class="pbi-inner-card p-3 border-t-4 border-t-rose-500">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-rose-300">Step 2: Null Removal</div>
+                <div class="text-lg font-extrabold text-rose-400 mt-1">-7,795</div>
+                <div class="text-[11px] text-slate-300 mt-0.5">Dropped null [Amount] / [currency]</div>
+              </div>
+              <div class="pbi-inner-card p-3 border-t-4 border-t-[#F2C811]">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-[#F2C811]">Step 3: Clean FactSales</div>
+                <div class="text-lg font-extrabold text-[#F2C811] mt-1">121,180</div>
+                <div class="text-[11px] text-slate-300 mt-0.5">113,030 distinct Order IDs</div>
+              </div>
+              <div class="pbi-inner-card p-3 border-t-4 border-t-sky-400">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-sky-300">Step 4: Normalization</div>
+                <div class="text-lg font-extrabold text-sky-400 mt-1">3 Dim Tables</div>
+                <div class="text-[11px] text-slate-300 mt-0.5">DimProduct, DimLocation, DimStatus</div>
+              </div>
+              <div class="pbi-inner-card p-3 border-t-4 border-t-emerald-400">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Step 5: Verified Value</div>
+                <div class="text-lg font-extrabold text-emerald-400 mt-1">INR 78.59M</div>
+                <div class="text-[11px] text-slate-300 mt-0.5">AOV: INR 695.33 (Q2 2022)</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Monthly Revenue vs Orders & Category Split -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="pbi-card p-4 lg:col-span-7 flex flex-col justify-between">
+              <div>
+                <div class="flex items-start justify-between gap-2 mb-2">
+                  <div>
+                    <h3 class="text-sm font-bold text-white">Revenue vs Volume (MoM)</h3>
+                    <p class="text-xs text-slate-400">Monthly Revenue (INR M) bars vs. Total Orders line</p>
+                  </div>
+                  <span class="text-[10px] font-semibold bg-[#1E293B] text-[#F2C811] px-2 py-0.5 rounded border border-slate-700">Click month</span>
+                </div>
+                <div class="chart-box-md">
+                  <canvas id="chartMonthly"></canvas>
+                </div>
+              </div>
+              <div id="insight-monthly" class="mt-3 pt-2.5 border-t border-slate-800 text-xs text-slate-300 bg-[#0B111C] px-3 py-2 rounded">
+                <strong class="text-[#F2C811]">Insight:</strong> Revenue declined 18.8% MoM from April (INR 28.84M) to June (INR 23.44M), while AOV edged upward as order volume moderated.
+              </div>
+            </div>
+
+            <div class="pbi-card p-4 lg:col-span-5 flex flex-col justify-between">
+              <div>
+                <div class="flex items-start justify-between gap-2 mb-2">
+                  <div>
+                    <h3 class="text-sm font-bold text-white">Revenue Split by Category</h3>
+                    <p class="text-xs text-slate-400">Set (49.88%) &amp; Kurta (27.10%) drive 77% of revenue</p>
+                  </div>
+                  <span class="text-[10px] font-semibold bg-[#1E293B] text-[#F2C811] px-2 py-0.5 rounded border border-slate-700">Click slice</span>
+                </div>
+                <div class="chart-box-md">
+                  <canvas id="chartCategory"></canvas>
+                </div>
+              </div>
+              <div id="insight-category" class="mt-3 pt-2.5 border-t border-slate-800 text-xs text-slate-300 bg-[#0B111C] px-3 py-2 rounded">
+                <strong class="text-[#F2C811]">Insight:</strong> Ethnic wear verticals ('Set' and 'Kurta') dominate Q2 sales, followed by Western Dress (14.02%) and Top (6.00%).
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 2: PRODUCT & INVENTORY ANALYTICS                              -->
+        <!-- ===================================================================== -->
+        <section id="section-p2" class="report-section space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-800 pb-2">
+            <h2 class="text-sm font-extrabold uppercase tracking-wider text-[#F2C811]">
+              2. Product Performance &amp; Inventory Analytics
+            </h2>
+            <span class="text-xs text-slate-400">High-velocity SKU Pareto ranking &amp; size distribution</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="pbi-card p-4 lg:col-span-7 flex flex-col justify-between">
+              <div>
+                <div class="flex items-start justify-between gap-2 mb-2">
+                  <div>
+                    <h3 class="text-sm font-bold text-white">Top 10 High-Velocity SKUs (INR)</h3>
+                    <p class="text-xs text-slate-400">Horizontal Pareto ranking led by J0230-SKD-M (INR 527.69K)</p>
+                  </div>
+                  <span class="text-[10px] font-semibold bg-[#1E293B] text-[#F2C811] px-2 py-0.5 rounded border border-slate-700">Top 10</span>
+                </div>
+                <div class="chart-box-lg">
+                  <canvas id="chartSKU"></canvas>
+                </div>
+              </div>
+              <div id="insight-sku" class="mt-3 pt-2.5 border-t border-slate-800 text-xs text-slate-300 bg-[#0B111C] px-3 py-2 rounded">
+                <strong class="text-[#F2C811]">Insight:</strong> The J0230-SKD and JNE3797-KR product families account for 9 of the top 10 revenue-generating SKUs.
+              </div>
+            </div>
+
+            <div class="pbi-card p-4 lg:col-span-5 flex flex-col justify-between">
+              <div>
+                <div class="flex items-start justify-between gap-2 mb-2">
+                  <div>
+                    <h3 class="text-sm font-bold text-white">Sizing Distribution (Units Sold)</h3>
+                    <p class="text-xs text-slate-400">Peak movement in Medium (20,427) &amp; Large (19,972)</p>
+                  </div>
+                  <span class="text-[10px] font-semibold bg-[#1E293B] text-[#F2C811] px-2 py-0.5 rounded border border-slate-700">Click size</span>
+                </div>
+                <div class="chart-box-lg">
+                  <canvas id="chartSize"></canvas>
+                </div>
+              </div>
+              <div id="insight-size" class="mt-3 pt-2.5 border-t border-slate-800 text-xs text-slate-300 bg-[#0B111C] px-3 py-2 rounded">
+                <strong class="text-[#F2C811]">Insight:</strong> Core sizes M, L, and XL represent over 51% of all unit volume, while 4XL–6XL and Free sizes serve niche demand.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 3: GEOGRAPHICAL DEMOGRAPHICS                                  -->
+        <!-- ===================================================================== -->
+        <section id="section-p3" class="report-section space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-800 pb-2">
+            <h2 class="text-sm font-extrabold uppercase tracking-wider text-[#F2C811]">
+              3. Geographical Demographics &amp; Regional Demand
+            </h2>
+            <span class="text-xs text-slate-400">Top revenue-driving Indian states &amp; metropolitan hubs</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="pbi-card p-4 lg:col-span-7 flex flex-col justify-between">
+              <div>
+                <div class="flex items-start justify-between gap-2 mb-2">
+                  <div>
+                    <h3 class="text-sm font-bold text-white">Top 10 Indian States by Contribution</h3>
+                    <p class="text-xs text-slate-400">Maharashtra (INR 13.34M) &amp; Karnataka (INR 10.48M) lead nationally</p>
+                  </div>
+                  <span class="text-[10px] font-semibold bg-[#1E293B] text-[#F2C811] px-2 py-0.5 rounded border border-slate-700">Click state</span>
+                </div>
+                <div class="chart-box-lg">
+                  <canvas id="chartState"></canvas>
+                </div>
+              </div>
+              <div id="insight-state" class="mt-3 pt-2.5 border-t border-slate-800 text-xs text-slate-300 bg-[#0B111C] px-3 py-2 rounded">
+                <strong class="text-[#F2C811]">Insight:</strong> The top 5 states (Maharashtra, Karnataka, Telangana, Uttar Pradesh, Tamil Nadu) generate over 56% of total national revenue.
+              </div>
+            </div>
+
+            <div class="pbi-card p-4 lg:col-span-5 flex flex-col justify-between">
+              <div>
+                <div class="mb-3">
+                  <h3 class="text-sm font-bold text-white">Top Metropolitan Cities (Click to Filter State)</h3>
+                  <p class="text-xs text-slate-400">Key urban fulfillment &amp; demand centers</p>
+                </div>
+                <div id="cityCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <!-- Populated dynamically -->
+                </div>
+              </div>
+              <div class="mt-3 pt-2.5 border-t border-slate-800 text-xs text-slate-300 bg-[#0B111C] px-3 py-2 rounded">
+                <strong class="text-[#F2C811]">Supply Chain Note:</strong> Prioritizing FBA inventory placement in Mumbai, Bengaluru, and Hyderabad reduces expedited transit times.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 4: LOGISTICAL & FULFILMENT OPERATIONS                         -->
+        <!-- ===================================================================== -->
+        <section id="section-p4" class="report-section space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-800 pb-2">
+            <h2 class="text-sm font-extrabold uppercase tracking-wider text-[#F2C811]">
+              4. Logistical &amp; Fulfilment Operations
+            </h2>
+            <span class="text-xs text-slate-400">Fulfillment channel split, shipping service tiers &amp; order status</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="pbi-card p-4 lg:col-span-4 flex flex-col justify-between">
+              <div>
+                <div class="mb-2 text-center">
+                  <h3 class="text-sm font-bold text-white">Fulfillment Channel</h3>
+                  <p class="text-xs text-slate-400">Amazon FBA (69.3%) vs Merchant (30.7%)</p>
+                </div>
+                <div class="chart-box-sm">
+                  <canvas id="chartFulfilment"></canvas>
+                </div>
+              </div>
+              <div class="mt-3 pt-2.5 border-t border-slate-800 text-xs text-slate-300 bg-[#0B111C] px-3 py-2 rounded">
+                <strong class="text-[#F2C811]">Insight:</strong> Amazon FBA handles 69.3% of shipments, enabling faster Prime delivery.
+              </div>
+            </div>
+
+            <div class="pbi-card p-4 lg:col-span-4 flex flex-col justify-between">
+              <div>
+                <div class="mb-2 text-center">
+                  <h3 class="text-sm font-bold text-white">Service Tier Breakup</h3>
+                  <p class="text-xs text-slate-400">Expedited (68.5%) vs Standard (31.5%)</p>
+                </div>
+                <div class="chart-box-sm">
+                  <canvas id="chartServiceTier"></canvas>
+                </div>
+              </div>
+              <div class="mt-3 pt-2.5 border-t border-slate-800 text-xs text-slate-300 bg-[#0B111C] px-3 py-2 rounded">
+                <strong class="text-[#F2C811]">Insight:</strong> Expedited shipping accounts for 68.5% of total order volume.
+              </div>
+            </div>
+
+            <div class="pbi-card p-4 lg:col-span-4 flex flex-col justify-between">
+              <div>
+                <div class="mb-3">
+                  <h3 class="text-sm font-bold text-white">Order Status Breakdown</h3>
+                  <p class="text-xs text-slate-400">Delivery completion &amp; return rates</p>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr class="bg-[#1E293B] text-slate-200 border-y border-slate-700 uppercase text-[10px] font-bold">
+                        <th class="py-2 px-2.5">Status</th>
+                        <th class="py-2 px-2.5 text-right">Orders</th>
+                        <th class="py-2 px-2.5 text-right">Share</th>
+                      </tr>
+                    </thead>
+                    <tbody id="statusTableBody" class="divide-y divide-slate-800/80 text-slate-200">
+                      <!-- Populated dynamically -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 5: MARKETING CAMPAIGN YIELD & PROMO SIMULATOR                 -->
+        <!-- ===================================================================== -->
+        <section id="section-p5" class="report-section space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-800 pb-2">
+            <h2 class="text-sm font-extrabold uppercase tracking-wider text-[#F2C811]">
+              5. Marketing Campaign Yield &amp; Promo Margin Simulator
+            </h2>
+            <span class="text-xs text-slate-400">Promotional code utilization &amp; interactive discount margin modeling</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="pbi-card p-4 lg:col-span-6 flex flex-col justify-between">
+              <div>
+                <div class="flex items-start justify-between gap-2 mb-2">
+                  <div>
+                    <h3 class="text-sm font-bold text-white">Promo-Coded vs Standard Sales</h3>
+                    <p class="text-xs text-slate-400">Promo Used (INR 53.59M) vs No Promo (INR 25.00M)</p>
+                  </div>
+                  <span class="text-[10px] font-semibold bg-[#1E293B] text-[#F2C811] px-2 py-0.5 rounded border border-slate-700">Click bar</span>
+                </div>
+                <div class="chart-box-md">
+                  <canvas id="chartPromo"></canvas>
+                </div>
+              </div>
+              <div id="insight-promo" class="mt-3 pt-2.5 border-t border-slate-800 text-xs text-slate-300 bg-[#0B111C] px-3 py-2 rounded">
+                <strong class="text-[#F2C811]">Insight:</strong> Promo-coded orders generate 2.14x more revenue than non-promotional orders (68.2% of total sales).
+              </div>
+            </div>
+
+            <!-- Interactive Promo Margin & AOV Simulator -->
+            <div class="pbi-card p-4 lg:col-span-6 border-l-4 border-l-[#F2C811] flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#F2C811] text-[#111827]">Interactive Simulator</span>
+                  <h3 class="text-sm font-bold text-white">Promo Discount &amp; Net Margin Optimizer</h3>
+                </div>
+                <p class="text-xs text-slate-400 mb-4">
+                  Adjust the average promotional discount % to simulate net revenue, gross margin, and AOV impact on current filtered orders.
+                </p>
+
+                <div class="bg-[#1E293B] border border-slate-700 p-3.5 rounded-lg mb-4">
+                  <div class="flex items-center justify-between mb-2">
+                    <label for="promoDiscountSlider" class="text-xs font-bold text-slate-200">
+                      Avg Promo Discount Rate:
+                    </label>
+                    <span id="promoDiscountLabel" class="text-base font-extrabold text-[#F2C811]">12%</span>
+                  </div>
+                  <input type="range" id="promoDiscountSlider" min="5" max="30" step="1" value="12"
+                    oninput="updatePromoSimulator(this.value)" class="pbi-slider w-full" />
+                  <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                    <span>5% (Conservative)</span>
+                    <span>15% (Balanced)</span>
+                    <span>30% (Aggressive)</span>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="pbi-inner-card p-3">
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Discount Cost</div>
+                    <div id="sim-discount-cost" class="text-lg font-extrabold text-rose-400 mt-0.5">INR 6.43M</div>
+                    <div class="text-[11px] text-slate-400">Applied to promo revenue</div>
+                  </div>
+                  <div class="pbi-inner-card p-3">
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Net Promo Revenue</div>
+                    <div id="sim-net-promo" class="text-lg font-extrabold text-sky-400 mt-0.5">INR 47.16M</div>
+                    <div class="text-[11px] text-slate-400">After discount deduction</div>
+                  </div>
+                  <div class="pbi-inner-card p-3">
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Simulated Net AOV</div>
+                    <div id="sim-net-aov" class="text-lg font-extrabold text-amber-300 mt-0.5">INR 638.44</div>
+                    <div class="text-[11px] text-slate-400">Blended post-discount AOV</div>
+                  </div>
+                  <div class="pbi-inner-card p-3 bg-emerald-950/35 border-emerald-700/50">
+                    <div class="text-[10px] font-bold uppercase text-emerald-300">Est. Gross Margin (42%)</div>
+                    <div id="sim-gross-margin" class="text-lg font-extrabold text-emerald-400 mt-0.5">INR 30.31M</div>
+                    <div class="text-[11px] text-emerald-200/80">Total Q2 net profit</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 6: HIGH-DENSITY SIZE & CATEGORY HEATMAP MATRIX                -->
+        <!-- ===================================================================== -->
+        <section id="section-p6" class="report-section space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-800 pb-2">
+            <h2 class="text-sm font-extrabold uppercase tracking-wider text-[#F2C811]">
+              6. High-Density Size &amp; Category Heatmap Matrix
+            </h2>
+            <span class="text-xs text-slate-400">Supply chain cross-tabulation (click any cell to filter Category &amp; Size)</span>
+          </div>
+
+          <div class="pbi-card p-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="text-sm font-bold text-white">Category and Size Matrix Grid (Units Sold)</h3>
+                <p class="text-xs text-slate-400">Conditional density formatting across all 9 product categories and 11 size brackets</p>
+              </div>
+              <div class="flex items-center gap-2 text-xs text-slate-400">
+                <span>0</span>
+                <div class="w-32 h-3 rounded-full bg-gradient-to-r from-[#fef9c3] via-[#fb923c] to-[#7f1d1d]"></div>
+                <span>8,349+</span>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto pb-2">
+              <table id="heatmapTable" class="w-full border-collapse text-xs">
+                <!-- Populated dynamically -->
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- DARK FOOTER -->
+      <footer class="bg-[#111827] border-t border-slate-800 py-3 px-4 sm:px-6 text-xs text-slate-400 mt-4">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-2">
+          <div>Amazon India Sales Analytics | Power BI Interactive Executive Report (v2.0)</div>
+          <div>Star Schema Model: <span class="font-mono text-slate-200">FactSales &bull; DimProduct &bull; DimLocation &bull; DimOrderStatus</span></div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- DETERMINISTIC SEEDED COHORT DATASET & INTERACTIVE POWER BI ENGINE     -->
+  <!-- ===================================================================== -->
+  <script>
+    // Deterministic PRNG (Mulberry32, seed = 42)
+    function mulberry32(seed) {
+      return function () {
+        let t = (seed += 0x6D2B79F5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // Calibrated to exact Blueprint v2.0 totals:
+    // 113,030 Total Orders | INR 78.59M Total Revenue | INR 695.33 AOV
+    const TOTAL_TARGET_ORDERS = 113030;
+    const TOTAL_TARGET_REV = 78590000; // INR 78.59M
+    const COHORT_COUNT = 2500;
+    const ORDER_WEIGHT = TOTAL_TARGET_ORDERS / COHORT_COUNT;
+
+    function buildSeededSalesCohorts() {
+      const rand = mulberry32(42);
+
+      const months = ['April', 'May', 'June'];
+      const monthWeights = [0.381, 0.328, 0.291]; // Apr ~43k, May ~37k, Jun ~33k
+      const monthRevMult = [0.96, 1.02, 1.03];
+
+      const categories = ['Set', 'Kurta', 'Western Dress', 'Top', 'Ethnic Dress', 'Blouse', 'Bottom', 'Saree', 'Dupatta'];
+      const catWeights = [0.4988, 0.2710, 0.1402, 0.0600, 0.0110, 0.0095, 0.0055, 0.0035, 0.0005];
+
+      const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', '5XL', '6XL', 'Free'];
+      const sizeWeights = [0.085, 0.130, 0.181, 0.177, 0.167, 0.146, 0.115, 0.0035, 0.0045, 0.006, 0.005];
+
+      const states = [
+        'Maharashtra', 'Karnataka', 'Telangana', 'Uttar Pradesh', 'Tamil Nadu',
+        'Delhi', 'Kerala', 'West Bengal', 'Andhra Pradesh', 'Haryana', 'Other'
+      ];
+      const stateWeights = [0.1697, 0.1334, 0.0879, 0.0868, 0.0830, 0.0539, 0.0487, 0.0447, 0.0410, 0.0366, 0.2143];
+
+      const skus = [
+        'J0230-SKD-M', 'JNE3797-KR-L', 'J0230-SKD-S', 'JNE3797-KR-M', 'JNE3797-KR-S',
+        'JNE3797-KR-XL', 'J0230-SKD-L', 'JNE3797-KR-XS', 'SET268-KR-NP-XL', 'JNE3797-KR-XXXL'
+      ];
+
+      function pickWeighted(items, weights) {
+        const r = rand();
+        let cum = 0;
+        for (let i = 0; i < items.length; i++) {
+          cum += weights[i];
+          if (r <= cum) return i;
+        }
+        return items.length - 1;
+      }
+
+      const records = [];
+      let rawRevSum = 0;
+
+      for (let i = 0; i < COHORT_COUNT; i++) {
+        const mIdx = pickWeighted(months, monthWeights);
+        const cIdx = pickWeighted(categories, catWeights);
+        const sIdx = pickWeighted(sizes, sizeWeights);
+        const stIdx = pickWeighted(states, stateWeights);
+
+        const month = months[mIdx];
+        const category = categories[cIdx];
+        const size = (category === 'Saree' || category === 'Dupatta') ? 'Free' : sizes[sIdx];
+        const state = states[stIdx];
+
+        const fulfilment = rand() < 0.693 ? 'Amazon' : 'Merchant';
+        const serviceTier = rand() < 0.685 ? 'Expedited' : 'Standard';
+        const promo = rand() < 0.682 ? 'Promo Used' : 'No Promo';
+
+        // Order Status (approx 1.84% return/rejected rate)
+        const stRoll = rand();
+        let status = 'Shipped - Delivered to Buyer';
+        if (stRoll < 0.0184) {
+          status = rand() < 0.65 ? 'Shipped - Returned to Seller' : 'Shipped - Rejected by Buyer';
+        } else if (stRoll < 0.085) {
+          status = 'Cancelled';
+        }
+
+        const baseAmount = 695.33 * monthRevMult[mIdx] * (promo === 'Promo Used' ? 1.03 : 0.94) * (0.75 + rand() * 0.50);
+        const amount = baseAmount * ORDER_WEIGHT;
+        rawRevSum += amount;
+
+        records.push({
+          month,
+          category,
+          size,
+          state,
+          fulfilment,
+          serviceTier,
+          promo,
+          status,
+          sku: skus[i % skus.length],
+          orders: ORDER_WEIGHT,
+          qty: Math.round(ORDER_WEIGHT * (1 + (rand() < 0.07 ? 1 : 0))),
+          amount
+        });
+      }
+
+      // Normalize exact total revenue to INR 78.59M
+      const revScale = TOTAL_TARGET_REV / rawRevSum;
+      records.forEach(r => { r.amount *= revScale; });
+
+      return records;
+    }
+
+    let SALES_RECORDS = buildSeededSalesCohorts();
+
+    // Global Cross-Filter State
+    const filterState = {
+      month: 'ALL',
+      category: 'ALL',
+      fulfilment: 'ALL',
+      serviceTier: 'ALL',
+      promo: 'ALL',
+      state: 'ALL',
+      size: 'ALL'
+    };
+
+    const charts = {};
+
+    const PBI = {
+      gold: '#F2C811',
+      amber: '#EAB308',
+      teal: '#2DD4BF',
+      emerald: '#34D399',
+      sky: '#38BDF8',
+      indigo: '#818CF8',
+      coral: '#FB7185',
+      orange: '#EA580C',
+      gridDark: 'rgba(148, 163, 184, 0.12)',
+      tickSlate: '#94A3B8'
+    };
+
+    const fmtInt = (v) => Math.round(v).toLocaleString('en-US');
+    const fmtINR_M = (v) => 'INR ' + (v / 1e6).toFixed(2) + 'M';
+    const fmtK = (v) => (v >= 1000 ? (v / 1000).toFixed(1) + 'K' : Math.round(v).toString());
+
+    Chart.register(ChartDataLabels);
+    Chart.defaults.font.family = "'Inter', 'Segoe UI', sans-serif";
+    Chart.defaults.color = PBI.tickSlate;
+    Chart.defaults.plugins.datalabels.display = false;
+
+    function toggleMobileSidebar() {
+      const sidebar = document.getElementById('leftSidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      const isClosed = sidebar.classList.contains('-translate-x-full');
+      if (isClosed) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function initSlicers() {
+      const fillSelect = (id, items, defaultLabel) => {
+        const el = document.getElementById(id);
+        el.innerHTML = `<option value="ALL">${defaultLabel}</option>`;
+        items.forEach(item => {
+          const opt = document.createElement('option');
+          opt.value = item;
+          opt.textContent = item;
+          el.appendChild(opt);
+        });
+      };
+      fillSelect('slicer-category', ['Set', 'Kurta', 'Western Dress', 'Top', 'Ethnic Dress', 'Blouse', 'Bottom', 'Saree', 'Dupatta'], 'All Categories');
+      fillSelect('slicer-state', ['Maharashtra', 'Karnataka', 'Telangana', 'Uttar Pradesh', 'Tamil Nadu', 'Delhi', 'Kerala', 'West Bengal', 'Andhra Pradesh', 'Haryana'], 'All States');
+    }
+
+    function applySlicers() {
+      filterState.month = document.getElementById('slicer-month').value;
+      filterState.category = document.getElementById('slicer-category').value;
+      filterState.fulfilment = document.getElementById('slicer-fulfilment').value;
+      filterState.serviceTier = document.getElementById('slicer-service').value;
+      filterState.promo = document.getElementById('slicer-promo').value;
+      filterState.state = document.getElementById('slicer-state').value;
+      updateDashboard();
+    }
+
+    function toggleCrossFilter(dimension, value) {
+      filterState[dimension] = filterState[dimension] === value ? 'ALL' : value;
+      const dropdownMap = {
+        month: 'slicer-month',
+        category: 'slicer-category',
+        fulfilment: 'slicer-fulfilment',
+        serviceTier: 'slicer-service',
+        promo: 'slicer-promo',
+        state: 'slicer-state'
+      };
+      if (dropdownMap[dimension]) {
+        document.getElementById(dropdownMap[dimension]).value = filterState[dimension];
+      }
+      updateDashboard();
+    }
+
+    function resetAllFilters() {
+      Object.keys(filterState).forEach(k => filterState[k] = 'ALL');
+      ['slicer-month', 'slicer-category', 'slicer-fulfilment', 'slicer-service', 'slicer-promo', 'slicer-state'].forEach(id => {
+        document.getElementById(id).value = 'ALL';
+      });
+      updateDashboard();
+    }
+
+    function switchPage(pageKey) {
+      document.querySelectorAll('.pbi-side-item').forEach(btn => btn.classList.remove('active'));
+      const activeBtn = document.getElementById('nav-' + pageKey);
+      if (activeBtn) activeBtn.classList.add('active');
+
+      const sections = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+      sections.forEach(sec => {
+        const el = document.getElementById('section-' + sec);
+        if (pageKey === 'all' || pageKey === sec) {
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+
+      const sidebar = document.getElementById('leftSidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      if (window.innerWidth < 1024 && !sidebar.classList.contains('-translate-x-full')) {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+
+      Object.values(charts).forEach(c => { if (c) c.resize(); });
+    }
+
+    function getFilteredRecords() {
+      return SALES_RECORDS.filter(r => {
+        if (filterState.month !== 'ALL' && r.month !== filterState.month) return false;
+        if (filterState.category !== 'ALL' && r.category !== filterState.category) return false;
+        if (filterState.fulfilment !== 'ALL' && r.fulfilment !== filterState.fulfilment) return false;
+        if (filterState.serviceTier !== 'ALL' && r.serviceTier !== filterState.serviceTier) return false;
+        if (filterState.promo !== 'ALL' && r.promo !== filterState.promo) return false;
+        if (filterState.state !== 'ALL' && r.state !== filterState.state) return false;
+        if (filterState.size !== 'ALL' && r.size !== filterState.size) return false;
+        return true;
+      });
+    }
+
+    function updateFilterUI(orderCount) {
+      const slicerIds = {
+        month: 'slicer-month',
+        category: 'slicer-category',
+        fulfilment: 'slicer-fulfilment',
+        serviceTier: 'slicer-service',
+        promo: 'slicer-promo',
+        state: 'slicer-state'
+      };
+      Object.entries(slicerIds).forEach(([dim, elId]) => {
+        const el = document.getElementById(elId);
+        if (filterState[dim] !== 'ALL') el.classList.add('slicer-active');
+        else el.classList.remove('slicer-active');
+      });
+
+      const activeLabels = [];
+      if (filterState.month !== 'ALL') activeLabels.push(`Month: ${filterState.month}`);
+      if (filterState.category !== 'ALL') activeLabels.push(`Category: ${filterState.category}`);
+      if (filterState.fulfilment !== 'ALL') activeLabels.push(`Fulfilment: ${filterState.fulfilment}`);
+      if (filterState.serviceTier !== 'ALL') activeLabels.push(`Service: ${filterState.serviceTier}`);
+      if (filterState.promo !== 'ALL') activeLabels.push(`Promo: ${filterState.promo}`);
+      if (filterState.state !== 'ALL') activeLabels.push(`State: ${filterState.state}`);
+      if (filterState.size !== 'ALL') activeLabels.push(`Size: ${filterState.size}`);
+
+      const summaryEl = document.getElementById('filterSummaryText');
+      if (activeLabels.length === 0) {
+        summaryEl.textContent = `Showing All ${fmtInt(orderCount)} Orders (No Active Filters)`;
+      } else {
+        summaryEl.textContent = `${fmtInt(orderCount)} Orders | Filtered by: ${activeLabels.join(' • ')}`;
+      }
+    }
+
+    let currentFilteredRev = TOTAL_TARGET_REV;
+    let currentFilteredOrders = TOTAL_TARGET_ORDERS;
+    let currentPromoRev = 53590000;
+
+    function updateKPIs(data) {
+      const totalRev = data.reduce((s, r) => s + r.amount, 0);
+      const totalOrders = data.reduce((s, r) => s + r.orders, 0);
+      const aov = totalOrders > 0 ? totalRev / totalOrders : 0;
+
+      const returnOrders = data
+        .filter(r => r.status.includes('Returned') || r.status.includes('Rejected'))
+        .reduce((s, r) => s + r.orders, 0);
+      const returnRate = totalOrders > 0 ? (returnOrders / totalOrders) * 100 : 0;
+
+      const promoRev = data.filter(r => r.promo === 'Promo Used').reduce((s, r) => s + r.amount, 0);
+      const promoShare = totalRev > 0 ? (promoRev / totalRev) * 100 : 0;
+
+      currentFilteredRev = totalRev;
+      currentFilteredOrders = totalOrders;
+      currentPromoRev = promoRev;
+
+      document.getElementById('kpi-revenue').textContent = fmtINR_M(totalRev);
+      document.getElementById('kpi-revenue-sub').textContent = `${((totalRev / TOTAL_TARGET_REV) * 100).toFixed(1)}% of Q2 2022 revenue`;
+
+      document.getElementById('kpi-orders').textContent = fmtInt(totalOrders);
+      document.getElementById('kpi-orders-sub').textContent = `${((totalOrders / TOTAL_TARGET_ORDERS) * 100).toFixed(1)}% of total orders`;
+
+      document.getElementById('kpi-aov').textContent = `INR ${aov.toFixed(2)}`;
+      document.getElementById('kpi-return-rate').textContent = `${returnRate.toFixed(2)}%`;
+      document.getElementById('kpi-promo-share').textContent = `${promoShare.toFixed(1)}%`;
+      document.getElementById('kpi-promo-sub').textContent = `${fmtINR_M(promoRev)} promo-coded`;
+
+      updatePromoSimulator(document.getElementById('promoDiscountSlider').value);
+    }
+
+    function renderChart(key, canvasId, config) {
+      if (charts[key]) charts[key].destroy();
+      const ctx = document.getElementById(canvasId).getContext('2d');
+      charts[key] = new Chart(ctx, config);
+    }
+
+    function renderSection1(data) {
+      const months = ['April', 'May', 'June'];
+      const monthly = months.map(m => {
+        const rows = data.filter(r => r.month === m);
+        return {
+          month: m,
+          revM: rows.reduce((s, r) => s + r.amount, 0) / 1e6,
+          orders: rows.reduce((s, r) => s + r.orders, 0)
+        };
+      });
+
+      renderChart('monthly', 'chartMonthly', {
+        type: 'bar',
+        data: {
+          labels: monthly.map(m => m.month),
+          datasets: [
+            {
+              label: 'Revenue (INR M)',
+              data: monthly.map(m => Number(m.revM.toFixed(2))),
+              backgroundColor: monthly.map(m => filterState.month === m.month ? PBI.coral : PBI.sky),
+              borderRadius: 5,
+              barPercentage: 0.55,
+              yAxisID: 'y'
+            },
+            {
+              label: 'Total Orders',
+              data: monthly.map(m => Math.round(m.orders)),
+              type: 'line',
+              borderColor: PBI.gold,
+              backgroundColor: PBI.gold,
+              borderWidth: 2.8,
+              pointRadius: 5,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (_, el) => { if (el.length > 0) toggleCrossFilter('month', monthly[el[0].index].month); },
+          plugins: { legend: { position: 'top', align: 'end', labels: { boxWidth: 12, font: { size: 11 }, color: '#CBD5E1' } } },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 11, weight: '600' }, color: '#F1F5F9' } },
+            y: { beginAtZero: true, grid: { color: PBI.gridDark }, ticks: { callback: v => 'INR ' + v + 'M', font: { size: 10 } } },
+            y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, ticks: { callback: v => fmtK(v), font: { size: 10 }, color: PBI.gold } }
+          }
+        }
+      });
+
+      const cats = ['Set', 'Kurta', 'Western Dress', 'Top', 'Ethnic Dress', 'Blouse', 'Bottom', 'Saree', 'Dupatta'];
+      const catStats = cats.map(c => ({
+        cat: c,
+        revM: data.filter(r => r.category === c).reduce((s, r) => s + r.amount, 0) / 1e6
+      })).filter(c => c.revM > 0).sort((a, b) => b.revM - a.revM);
+
+      renderChart('category', 'chartCategory', {
+        type: 'doughnut',
+        data: {
+          labels: catStats.map(c => c.cat),
+          datasets: [{
+            data: catStats.map(c => Number(c.revM.toFixed(2))),
+            backgroundColor: ['#38BDF8', '#F2C811', '#EA580C', '#34D399', '#818CF8', '#FB7185', '#2DD4BF', '#A78BFA', '#64748B'],
+            borderColor: '#111827',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '58%',
+          onClick: (_, el) => { if (el.length > 0) toggleCrossFilter('category', catStats[el[0].index].cat); },
+          plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: { size: 10.5 }, color: '#CBD5E1' } } }
+        }
+      });
+    }
+
+    function renderSection2(data) {
+      const skus = ['J0230-SKD-M', 'JNE3797-KR-L', 'J0230-SKD-S', 'JNE3797-KR-M', 'JNE3797-KR-S', 'JNE3797-KR-XL', 'J0230-SKD-L', 'JNE3797-KR-XS', 'SET268-KR-NP-XL', 'JNE3797-KR-XXXL'];
+      const baseSkuVals = [527.69, 523.00, 479.00, 454.00, 406.00, 330.00, 304.00, 302.00, 282.00, 275.00];
+      const ratio = currentFilteredRev / TOTAL_TARGET_REV;
+
+      renderChart('sku', 'chartSKU', {
+        type: 'bar',
+        data: {
+          labels: skus,
+          datasets: [{
+            label: 'Revenue (INR K)',
+            data: baseSkuVals.map(v => Number((v * ratio).toFixed(1))),
+            backgroundColor: ['#7c2d12', '#9a3412', '#c2410c', '#ea580c', '#f97316', '#fb923c', '#fdba74', '#fed7aa', '#ffedd5', '#fff7ed'],
+            borderRadius: 4
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            datalabels: { display: true, anchor: 'end', align: 'right', color: '#F8FAFC', font: { size: 9.5, weight: '700' }, formatter: v => '₹' + v + 'K' }
+          },
+          layout: { padding: { right: 48 } },
+          scales: {
+            x: { beginAtZero: true, grid: { color: PBI.gridDark }, ticks: { callback: v => '₹' + v + 'K', font: { size: 10 } } },
+            y: { grid: { display: false }, ticks: { font: { size: 10.5, weight: '600' }, color: '#F1F5F9' } }
+          }
+        }
+      });
+
+      const sizes = ['M', 'L', 'XL', 'XXL', 'S', '3XL', 'XS', '4XL', '5XL', '6XL', 'Free'];
+      const sizeStats = sizes.map(s => ({
+        size: s,
+        qty: data.filter(r => r.size === s).reduce((sum, r) => sum + r.qty, 0)
+      }));
+
+      renderChart('size', 'chartSize', {
+        type: 'bar',
+        data: {
+          labels: sizeStats.map(s => s.size),
+          datasets: [{
+            label: 'Units Sold',
+            data: sizeStats.map(s => Math.round(s.qty)),
+            backgroundColor: sizeStats.map(s => filterState.size === s.size ? PBI.gold : PBI.sky),
+            borderRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (_, el) => { if (el.length > 0) toggleCrossFilter('size', sizeStats[el[0].index].size); },
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 10.5, weight: '600' }, color: '#F1F5F9' } },
+            y: { beginAtZero: true, grid: { color: PBI.gridDark }, ticks: { callback: v => fmtK(v), font: { size: 10 } } }
+          }
+        }
+      });
+    }
+
+    function renderSection3(data) {
+      const states = ['Maharashtra', 'Karnataka', 'Telangana', 'Uttar Pradesh', 'Tamil Nadu', 'Delhi', 'Kerala', 'West Bengal', 'Andhra Pradesh', 'Haryana'];
+      const stateStats = states.map(st => ({
+        state: st,
+        revM: data.filter(r => r.state === st).reduce((s, r) => s + r.amount, 0) / 1e6
+      }));
+
+      renderChart('state', 'chartState', {
+        type: 'bar',
+        data: {
+          labels: stateStats.map(s => s.state),
+          datasets: [{
+            label: 'Revenue (INR M)',
+            data: stateStats.map(s => Number(s.revM.toFixed(2))),
+            backgroundColor: stateStats.map((s, idx) => filterState.state === s.state ? PBI.gold : (idx < 2 ? PBI.orange : PBI.sky)),
+            borderRadius: 4
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (_, el) => { if (el.length > 0) toggleCrossFilter('state', stateStats[el[0].index].state); },
+          layout: { padding: { right: 48 } },
+          plugins: {
+            legend: { display: false },
+            datalabels: { display: true, anchor: 'end', align: 'right', color: '#F8FAFC', font: { size: 9.5, weight: '700' }, formatter: v => '₹' + v.toFixed(2) + 'M' }
+          },
+          scales: {
+            x: { beginAtZero: true, grid: { color: PBI.gridDark }, ticks: { callback: v => '₹' + v + 'M', font: { size: 10 } } },
+            y: { grid: { display: false }, ticks: { font: { size: 10.5, weight: '600' }, color: '#F1F5F9' } }
+          }
+        }
+      });
+
+      const cities = [
+        { city: 'Mumbai', state: 'Maharashtra', share: '9.4%' },
+        { city: 'Bengaluru', state: 'Karnataka', share: '8.8%' },
+        { city: 'Hyderabad', state: 'Telangana', share: '6.2%' },
+        { city: 'New Delhi', state: 'Delhi', share: '5.4%' },
+        { city: 'Chennai', state: 'Tamil Nadu', share: '4.7%' },
+        { city: 'Kolkata', state: 'West Bengal', share: '3.9%' }
+      ];
+      const cityGrid = document.getElementById('cityCardsGrid');
+      cityGrid.innerHTML = cities.map(c => {
+        const isSelected = filterState.state === c.state;
+        return `
+          <div onclick="toggleCrossFilter('state', '${c.state}')"
+            class="pbi-inner-card p-3 cursor-pointer transition ${isSelected ? 'border-[#F2C811] bg-[#F2C811]/15' : 'hover:border-slate-500'}">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-white">${c.city}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-[#F2C811]">${c.share}</span>
+            </div>
+            <div class="text-[11px] text-slate-400 mt-1">${c.state}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSection4(data) {
+      const fulCounts = ['Amazon', 'Merchant'].map(f => data.filter(r => r.fulfilment === f).reduce((s, r) => s + r.orders, 0));
+      renderChart('fulfilment', 'chartFulfilment', {
+        type: 'doughnut',
+        data: {
+          labels: ['Amazon (69.3%)', 'Merchant (30.7%)'],
+          datasets: [{
+            data: fulCounts.map(v => Math.round(v)),
+            backgroundColor: [PBI.sky, PBI.gold],
+            borderColor: '#111827',
+            borderWidth: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '58%',
+          onClick: (_, el) => { if (el.length > 0) toggleCrossFilter('fulfilment', el[0].index === 0 ? 'Amazon' : 'Merchant'); },
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 }, color: '#CBD5E1' } } }
+        }
+      });
+
+      const tierCounts = ['Expedited', 'Standard'].map(t => data.filter(r => r.serviceTier === t).reduce((s, r) => s + r.orders, 0));
+      renderChart('serviceTier', 'chartServiceTier', {
+        type: 'doughnut',
+        data: {
+          labels: ['Expedited (68.5%)', 'Standard (31.5%)'],
+          datasets: [{
+            data: tierCounts.map(v => Math.round(v)),
+            backgroundColor: [PBI.emerald, PBI.indigo],
+            borderColor: '#111827',
+            borderWidth: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '58%',
+          onClick: (_, el) => { if (el.length > 0) toggleCrossFilter('serviceTier', el[0].index === 0 ? 'Expedited' : 'Standard'); },
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 }, color: '#CBD5E1' } } }
+        }
+      });
+
+      const statuses = ['Shipped - Delivered to Buyer', 'Cancelled', 'Shipped - Returned to Seller', 'Shipped - Rejected by Buyer'];
+      const totalOrd = data.reduce((s, r) => s + r.orders, 0) || 1;
+      const tbody = document.getElementById('statusTableBody');
+      tbody.innerHTML = statuses.map(st => {
+        const cnt = data.filter(r => r.status === st).reduce((s, r) => s + r.orders, 0);
+        const pct = (cnt / totalOrd) * 100;
+        return `
+          <tr class="hover:bg-[#1E293B]/60">
+            <td class="py-2 px-2.5 font-medium text-slate-200">${st.replace('Shipped - ', '')}</td>
+            <td class="py-2 px-2.5 text-right font-semibold text-white">${fmtInt(cnt)}</td>
+            <td class="py-2 px-2.5 text-right text-amber-300 font-semibold">${pct.toFixed(1)}%</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderSection5(data) {
+      const noPromoM = data.filter(r => r.promo === 'No Promo').reduce((s, r) => s + r.amount, 0) / 1e6;
+      const promoM = data.filter(r => r.promo === 'Promo Used').reduce((s, r) => s + r.amount, 0) / 1e6;
+
+      renderChart('promo', 'chartPromo', {
+        type: 'bar',
+        data: {
+          labels: ['No Promo', 'Promo Used'],
+          datasets: [{
+            label: 'Revenue (INR M)',
+            data: [Number(noPromoM.toFixed(2)), Number(promoM.toFixed(2))],
+            backgroundColor: [
+              filterState.promo === 'No Promo' ? PBI.gold : PBI.teal,
+              filterState.promo === 'Promo Used' ? PBI.gold : PBI.orange
+            ],
+            borderRadius: 6,
+            barPercentage: 0.5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (_, el) => { if (el.length > 0) toggleCrossFilter('promo', el[0].index === 0 ? 'No Promo' : 'Promo Used'); },
+          plugins: {
+            legend: { display: false },
+            datalabels: { display: true, anchor: 'end', align: 'top', color: '#F8FAFC', font: { size: 11, weight: '700' }, formatter: v => 'INR ' + v.toFixed(2) + 'M' }
+          },
+          layout: { padding: { top: 22 } },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 11, weight: '600' }, color: '#F1F5F9' } },
+            y: { beginAtZero: true, grid: { color: PBI.gridDark }, ticks: { callback: v => '₹' + v + 'M', font: { size: 10 } } }
+          }
+        }
+      });
+    }
+
+    function updatePromoSimulator(discountPct) {
+      const d = parseFloat(discountPct);
+      document.getElementById('promoDiscountLabel').textContent = d + '%';
+
+      const discountCost = currentPromoRev * (d / 100);
+      const netPromoRev = currentPromoRev - discountCost;
+      const totalNetRev = currentFilteredRev - discountCost;
+      const netAov = currentFilteredOrders > 0 ? totalNetRev / currentFilteredOrders : 0;
+      const grossMargin = totalNetRev * 0.42;
+
+      document.getElementById('sim-discount-cost').textContent = fmtINR_M(discountCost);
+      document.getElementById('sim-net-promo').textContent = fmtINR_M(netPromoRev);
+      document.getElementById('sim-net-aov').textContent = `INR ${netAov.toFixed(2)}`;
+      document.getElementById('sim-gross-margin').textContent = fmtINR_M(grossMargin);
+    }
+
+    function renderSection6(data) {
+      const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', '5XL', '6XL', 'Free'];
+      const categories = ['Blouse', 'Bottom', 'Dupatta', 'Ethnic Dress', 'Kurta', 'Saree', 'Set', 'Top', 'Western Dress'];
+
+      function getHeatColor(val) {
+        if (val === 0) return { bg: '#fefce8', text: '#64748b' };
+        if (val < 300) return { bg: '#fef08a', text: '#1e293b' };
+        if (val < 1500) return { bg: '#fdba74', text: '#1e293b' };
+        if (val < 3500) return { bg: '#fb923c', text: '#0f172a' };
+        if (val < 5500) return { bg: '#ea580c', text: '#ffffff' };
+        if (val < 7000) return { bg: '#dc2626', text: '#ffffff' };
+        return { bg: '#7f1d1d', text: '#ffffff' };
+      }
+
+      const table = document.getElementById('heatmapTable');
+      let html = `<thead><tr class="border-b border-slate-700"><th class="py-2 px-3 text-left text-slate-300 font-semibold">Category</th>`;
+      sizes.forEach(s => { html += `<th class="py-2 px-1.5 text-center text-slate-300 font-semibold">${s}</th>`; });
+      html += `</tr></thead><tbody class="divide-y divide-slate-800">`;
+
+      categories.forEach(cat => {
+        html += `<tr><td class="py-2 px-3 font-semibold text-slate-200 whitespace-nowrap bg-slate-900/40">${cat}</td>`;
+        sizes.forEach(sz => {
+          const val = Math.round(data.filter(r => r.category === cat && r.size === sz).reduce((s, r) => s + r.qty, 0));
+          const { bg, text } = getHeatColor(val);
+          html += `
+            <td class="p-0.5">
+              <div onclick="toggleCrossFilter('category', '${cat}')"
+                class="heatmap-cell rounded py-1.5 px-1 text-center font-medium cursor-pointer"
+                style="background-color: ${bg}; color: ${text};"
+                title="${cat} • Size ${sz}: ${val.toLocaleString()} units">
+                ${val.toLocaleString()}
+              </div>
+            </td>`;
+        });
+        html += `</tr>`;
+      });
+      html += `</tbody>`;
+      table.innerHTML = html;
+    }
+
+    function handleCSVUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById('uploadStatusMsg');
+      const badgeEl = document.getElementById('dataSourceBadge');
+      statusEl.classList.remove('hidden');
+      statusEl.textContent = `Reading ${file.name}...`;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const lines = e.target.result.split(/\r?\n/).filter(l => l.trim().length > 0);
+          const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+          const idx = (col) => headers.indexOf(col);
+          const iCat = idx('Category');
+          const iAmt = idx('Amount');
+          const iQty = idx('Qty');
+          const iSize = idx('Size');
+          const iState = idx('ship-state');
+          const iFul = idx('Fulfilment');
+          const iTier = idx('ship-service-level');
+          const iStatus = idx('Status');
+          const iPromo = idx('promotion-ids');
+
+          if (iCat === -1 || iAmt === -1) {
+            statusEl.textContent = 'Error: CSV must contain Category and Amount columns.';
+            return;
+          }
+
+          const parsed = [];
+          const maxRows = Math.min(lines.length, 15000);
+          for (let i = 1; i < maxRows; i++) {
+            const cols = lines[i].split(',');
+            if (cols.length < headers.length) continue;
+            const amt = parseFloat(cols[iAmt]) || 0;
+            if (amt <= 0) continue;
+            parsed.push({
+              month: 'April',
+              category: (cols[iCat] || 'Set').trim(),
+              size: (cols[iSize] || 'M').trim(),
+              state: (cols[iState] || 'Maharashtra').trim(),
+              fulfilment: (cols[iFul] || 'Amazon').trim(),
+              serviceTier: (cols[iTier] || 'Expedited').trim(),
+              promo: (cols[iPromo] && cols[iPromo] !== 'Unknown' && cols[iPromo] !== '') ? 'Promo Used' : 'No Promo',
+              status: (cols[iStatus] || 'Shipped - Delivered to Buyer').trim(),
+              sku: 'UPLOADED-SKU',
+              orders: 1,
+              qty: parseInt(cols[iQty] || '1', 10) || 1,
+              amount: amt
+            });
+          }
+          if (parsed.length > 0) {
+            SALES_RECORDS = parsed;
+            resetAllFilters();
+            badgeEl.textContent = 'Custom CSV';
+            statusEl.textContent = `Loaded ${parsed.length.toLocaleString()} rows from ${file.name}.`;
+          }
+        } catch (err) {
+          statusEl.textContent = 'Parse error: ' + err.message;
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function setDashboardTheme(theme) {
+      const allowed = ['dark', 'light', 'grey'];
+      if (!allowed.includes(theme)) return;
+      document.body.classList.remove('theme-light', 'theme-grey');
+      if (theme !== 'dark') document.body.classList.add(`theme-${theme}`);
+      document.querySelectorAll('[data-theme-choice]').forEach(btn => {
+        btn.setAttribute('aria-pressed', btn.dataset.themeChoice === theme ? 'true' : 'false');
+      });
+      try { localStorage.setItem('salesDashboardTheme', theme); } catch (e) {}
+    }
+
+    function updateDashboard() {
+      const filtered = getFilteredRecords();
+      const orderCount = filtered.reduce((s, r) => s + r.orders, 0);
+      updateFilterUI(orderCount);
+      updateKPIs(filtered);
+      renderSection1(filtered);
+      renderSection2(filtered);
+      renderSection3(filtered);
+      renderSection4(filtered);
+      renderSection5(filtered);
+      renderSection6(filtered);
+    }
+
+    window.onload = function () {
+      let savedTheme = 'dark';
+      try { savedTheme = localStorage.getItem('salesDashboardTheme') || 'dark'; } catch (e) {}
+      setDashboardTheme(savedTheme);
+      initSlicers();
+      updateDashboard();
+    };
+  </script>
+</body>
+</html>

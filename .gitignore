@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Jupyter
+*.nbconvert.ipynb
+
+# Data files (do not commit source/customer transaction data by default)
+data/*.xlsx
+data/*.parquet
+!data/README.md
+
+# Generated outputs
+outputs/
+*.png
+*.jpg
+*.jpeg
+*.xlsx
+*.csv
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
